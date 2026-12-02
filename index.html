@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>오늘의 데일리 체크리스트</title>
+  <meta name="description" content="하루 루틴을 하나씩 체크하는 데일리 체크리스트" />
+  <meta name="theme-color" content="#e84c3d" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111315" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="데일리 체크" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e84c3d'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #191f28;
+      --muted: #6b7684;
+      --border: #e5e8eb;
+      --accent: #e84c3d;
+      --accent-soft: #fff1ef;
+      --done-bg: #f2f4f6;
+      --done-text: #8b95a1;
+      --badge-helper-bg: #eef4ff;
+      --badge-helper-text: #2563eb;
+      --badge-quiet-bg: #fff4e5;
+      --badge-quiet-text: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111315;
+        --card: #1b1e22;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #2c3138;
+        --accent: #ff6b5b;
+        --accent-soft: rgba(255, 107, 91, 0.14);
+        --done-bg: #16181c;
+        --done-text: #6b7280;
+        --badge-helper-bg: rgba(59, 130, 246, 0.16);
+        --badge-helper-text: #93c5fd;
+        --badge-quiet-bg: rgba(245, 158, 11, 0.16);
+        --badge-quiet-text: #fcd34d;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .date-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .title { font-size: 20px; font-weight: 800; margin: 2px 0 0; }
+    .progress-num { font-size: 18px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+    .bar-bg {
+      height: 10px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .section.active-now {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sec-title { font-size: 15px; font-weight: 800; }
+    .sec-count { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-helper { background: var(--badge-helper-bg); color: var(--badge-helper-text); }
+    .badge-quiet { background: var(--badge-quiet-bg); color: var(--badge-quiet-text); }
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease;
+    }
+    .item:last-child { margin-bottom: 0; }
+    .item:active { transform: scale(0.99); }
+    .item.checked {
+      background: var(--done-bg);
+      color: var(--done-text);
+    }
+    .item.checked .item-text { text-decoration: line-through; }
+    .box {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      margin-top: 1px;
+      background: var(--card);
+      color: #fff;
+    }
+    .item.checked .box {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .item-body { flex: 1; min-width: 0; }
+    .item-time { font-size: 12px; font-weight: 700; color: var(--accent); margin-right: 6px; }
+    .item.checked .item-time { color: var(--done-text); }
+    .item-text { font-size: 14px; font-weight: 600; word-break: keep-all; }
+    .footer-note {
+      margin: 16px 2px 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .confirm-bar {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .confirm-bar.show { display: flex; }
+    .confirm-yes {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .confirm-no {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="date-label" id="todayLabel"></div>
+          <h1 class="title">오늘의 데일리 체크리스트</h1>
+        </div>
+        <div class="progress-num" id="progressText">0 / 0</div>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="progressBar"></div></div>
+      <div class="sub-row">
+        <span>목표: 비서와 함께 월 100만 원+</span>
+        <button class="reset-btn" id="askResetBtn">오늘 체크 초기화</button>
+      </div>
+      <div class="confirm-bar" id="confirmBar">
+        <span>오늘 체크한 항목을 모두 비울까요?</span>
+        <div>
+          <button class="confirm-no" id="cancelResetBtn">취소</button>
+          <button class="confirm-yes" id="doResetBtn">초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" id="sections"></div>
+
+    <p class="footer-note">체크 상태는 이 기기에만 저장돼요 · 매일 자동으로 새로 시작해요</p>
+  </div>
+
+  <script>
+    const SECTIONS = [
+      {
+        id: "morning",
+        title: "🌅 05:00 ~ 09:00 아침 루틴",
+        start: 5, end: 9,
+        items: [
+          { id: "m1", time: "05:00~06:20", text: "기상 · 가족 아침 식사 · 컴퓨터로 오늘 일정 체크" },
+          { id: "m2", time: "06:20~08:00", text: "공복운동 (유산소40 / 자전거40 / 스텝퍼10) + 데일리 출첵·앱테크" },
+          { id: "m3", time: "06:50", text: "아침 브리핑 확인 (날씨·미세먼지·오늘 할 일)", helper: true },
+          { id: "m4", time: "08:00~09:00", text: "목욕 & 아이 등원 준비·등원" }
+        ]
+      },
+      {
+        id: "am_work",
+        title: "💻 09:00 ~ 11:00 오전 부업 집중",
+        start: 9, end: 11,
+        items: [
+          { id: "a1", time: "08:45", text: "본블로그 좋은글 임시저장 & 서브블로그 글 전달 확인", helper: true },
+          { id: "a2", time: "09:00", text: "비서 대시보드 업데이트 확인", helper: true },
+          { id: "a3", time: "09:00~10:00", text: "블로그 3개 발행 (본블로그 2개 · 서브블로그 1개)" },
+          { id: "a4", time: "10:00", text: "크리에이터샵 1상품 등록 확인", helper: true },
+          { id: "a5", time: "10:00~11:00", text: "클립·당근 영상 업로드 & 네이버 포인트 적립(본계정)" }
+        ]
+      },
+      {
+        id: "shop",
+        title: "🛍️ 11:00 ~ 16:00 쇼핑몰 집중",
+        start: 11, end: 16,
+        quiet: true,
+        items: [
+          { id: "s1", time: "11:00~12:00", text: "점심 식사 및 집안 청소" },
+          { id: "s2", time: "12:00~16:00", text: "쇼핑몰 작업 (아이패드 1일 1그림 · 녹화 · 편집 · 상품 업로드)" }
+        ]
+      },
+      {
+        id: "pm_work",
+        title: "📸 16:00 ~ 18:00 촬영·설문·하원",
+        start: 16, end: 18,
+        items: [
+          { id: "p1", time: "16:05", text: "무료 이벤트 1차 대리 응모 리스트 확인", helper: true },
+          { id: "p2", time: "16:00~17:00", text: "체험단·일상 사진 촬영 → 비서에게 전달 (블로그 초안+영상)" },
+          { id: "p3", time: "16:00~17:00", text: "오늘의집 작업" },
+          { id: "p4", time: "17:00~18:00", text: "앱테크·부업 설문조사 & 아이 하원" }
+        ]
+      },
+      {
+        id: "family",
+        title: "🏡 18:00 ~ 21:00 가족 시간",
+        start: 18, end: 21,
+        items: [
+          { id: "f1", time: "18:00~21:00", text: "저녁 식사 · 집안일 · 아이와 시간 보내기 · 취침" }
+        ]
+      },
+      {
+        id: "night",
+        title: "📱 21:00 ~ 23:00 밤 모바일 부업",
+        start: 21, end: 24,
+        items: [
+          { id: "n1", time: "21:50", text: "전국 무료 체험단 새 공고 추천 확인", helper: true },
+          { id: "n2", time: "21:55", text: "블로그 이웃 답방 문구 확인", helper: true },
+          { id: "n3", time: "22:00", text: "하루 부업 마무리 체크 확인", helper: true },
+          { id: "n4", time: "22:00~23:00", text: "SNS 답방 & 고른 체험단 신청 요청" },
+          { id: "n5", time: "22:30", text: "무료 이벤트 2차 대리 응모 + 직접 참여 링크 확인", helper: true },
+          { id: "n6", time: "22:55", text: "앱 출석체크·퀴즈 정답 확인 및 참여", helper: true }
+        ]
+      }
+    ];
+
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    const todayKey = getTodayKey();
+    const days = ["일", "월", "화", "수", "목", "금", "토"];
+    const nowDate = new Date();
+    document.getElementById("todayLabel").textContent =
+      `${todayKey} (${days[nowDate.getDay()]})`;
+
+    function itemKey(id) {
+      return `chk_${todayKey}_${id}`;
+    }
+
+    function render() {
+      const container = document.getElementById("sections");
+      container.innerHTML = "";
+      const hour = new Date().getHours();
+      let total = 0;
+      let done = 0;
+
+      SECTIONS.forEach(sec => {
+        const secEl = document.createElement("div");
+        secEl.className = "section" + (hour >= sec.start && hour < sec.end ? " active-now" : "");
+
+        let secDone = 0;
+        sec.items.forEach(it => {
+          total++;
+          if (localStorage.getItem(itemKey(it.id)) === "1") {
+            done++;
+            secDone++;
+          }
+        });
+
+        const head = document.createElement("div");
+        head.className = "sec-head";
+        const badgeHtml = sec.quiet
+          ? `<span class="badge badge-quiet">🔕 말걸기 금지</span>`
+          : "";
+        head.innerHTML = `
+          <div class="sec-title">${sec.title}${badgeHtml}</div>
+          <div class="sec-count">${secDone}/${sec.items.length}</div>
+        `;
+        secEl.appendChild(head);
+
+        sec.items.forEach(it => {
+          const isChecked = localStorage.getItem(itemKey(it.id)) === "1";
+          const row = document.createElement("div");
+          row.className = "item" + (isChecked ? " checked" : "");
+          const helperBadge = it.helper
+            ? `<span class="badge badge-helper">비서</span>`
+            : "";
+          row.innerHTML = `
+            <div class="box">${isChecked ? "✓" : ""}</div>
+            <div class="item-body">
+              <div><span class="item-time">${it.time}</span><span class="item-text">${it.text}</span>${helperBadge}</div>
+            </div>
+          `;
+          row.addEventListener("click", () => {
+            const next = localStorage.getItem(itemKey(it.id)) === "1" ? "0" : "1";
+            localStorage.setItem(itemKey(it.id), next);
+            render();
+          });
+          secEl.appendChild(row);
+        });
+
+        container.appendChild(secEl);
+      });
+
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("progressText").textContent = `${done} / ${total} (${pct}%)`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+    }
+
+    document.getElementById("askResetBtn").addEventListener("click", () => {
+      document.getElementById("confirmBar").classList.add("show");
+    });
+    document.getElementById("cancelResetBtn").addEventListener("click", () => {
+      document.getElementById("confirmBar").classList.remove("show");
+    });
+    document.getElementById("doResetBtn").addEventListener("click", () => {
+      SECTIONS.forEach(sec => sec.items.forEach(it => {
+        localStorage.removeItem(itemKey(it.id));
+      }));
+      document.getElementById("confirmBar").classList.remove("show");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
